@@ -22,11 +22,13 @@ export async function GET(req: Request) {
     .order("created_at", { ascending: false });
   if (error) return err(error.message, 500);
 
+  const nameById = new Map(users.map((u) => [u.id, u.user_metadata?.name]));
   const emailById = new Map(users.map((u) => [u.id, u.email]));
   return NextResponse.json({
     users: users.map((u) => ({
       id: u.id,
       email: u.email,
+      name: u.user_metadata?.name ?? null,
       created_at: u.created_at,
       last_sign_in_at: u.last_sign_in_at,
       draws: (draws || []).filter((d: any) => d.owner_id === u.id).length,
@@ -38,6 +40,7 @@ export async function GET(req: Request) {
       share_code: d.share_code,
       created_at: d.created_at,
       owner_email: emailById.get(d.owner_id) ?? d.owner_id,
+      owner_name: nameById.get(d.owner_id) ?? null,
       participants: d.participants.map((p: any) => ({
         id: p.id,
         name: p.name,

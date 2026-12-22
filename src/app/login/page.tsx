@@ -7,8 +7,10 @@ import { supabase } from "@/lib/client";
 export default function Login() {
   const router = useRouter();
   const [mode, setMode] = useState<"in" | "up">("in");
+  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
   const [msg, setMsg] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -18,7 +20,9 @@ export default function Login() {
     setError(""); setMsg(""); setBusy(true);
     try {
       if (mode === "up") {
-        const { data, error } = await supabase.auth.signUp({ email, password });
+        if (!name.trim()) throw new Error("Informe seu nome");
+        if (password !== confirm) throw new Error("As senhas não conferem");
+        const { data, error } = await supabase.auth.signUp({ email, password, options: { data: { name: name.trim() } } });
         if (error) throw error;
         if (!data.session) { setMsg("Cadastro feito! Confirme o e-mail que enviamos e depois entre."); setMode("in"); return; }
       } else {
@@ -37,10 +41,22 @@ export default function Login() {
       <div style={{ maxWidth: 440, margin: "0 auto" }}>
         <Window title={mode === "in" ? "Entrar no Windows" : "Novo usuário"} icon="🔑">
           <form onSubmit={submit}>
+            {mode === "up" && (
+              <>
+                <label>Nome</label>
+                <input required maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />
+              </>
+            )}
             <label>E-mail</label>
             <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
             <label>Senha</label>
             <input type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} />
+            {mode === "up" && (
+              <>
+                <label>Confirmar senha</label>
+                <input type="password" required minLength={6} value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+              </>
+            )}
             {error && <div className="err">⚠ {error}</div>}
             {msg && <div className="ok">{msg}</div>}
             <div className="row" style={{ marginTop: 12 }}>

@@ -35,7 +35,7 @@ export default function Dashboard() {
   return (
     <>
       <Banner text="Meus Sorteios" />
-      <Window title={`Usuário: ${me.email}`} icon="👤">
+      <Window title={`Usuário: ${me.name ?? me.email}`} icon="👤">
         <div className="row">
           {me.isAdmin && <Link href="/admin" className="btn danger" style={{ textDecoration: "none" }}>🛡 Painel Admin</Link>}
           <button className="btn" onClick={logout}>⏻ Sair</button>

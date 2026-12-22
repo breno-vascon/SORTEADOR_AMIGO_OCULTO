@@ -3,7 +3,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api, supabase } from "./client";
 
-export type Me = { id: string; email: string; isAdmin: boolean };
+export type Me = { id: string; email: string; name: string | null; isAdmin: boolean };
 
 /** Garante login; redireciona para /login se nao houver sessao. */
 export function useMe() {

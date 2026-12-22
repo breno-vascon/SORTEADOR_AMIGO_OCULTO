@@ -6,8 +6,8 @@ import { api } from "@/lib/client";
 import { useMe } from "@/lib/useMe";
 
 type Overview = {
-  users: { id: string; email: string; created_at: string; last_sign_in_at: string | null; draws: number }[];
-  draws: { id: string; name: string; share_code: string; created_at: string; owner_email: string;
+  users: { id: string; name: string | null; email: string; created_at: string; last_sign_in_at: string | null; draws: number }[];
+  draws: { id: string; name: string; share_code: string; created_at: string; owner_email: string; owner_name: string | null;
     participants: { id: string; name: string; drawn: boolean; target: string | null }[] }[];
 };
 
@@ -40,9 +40,9 @@ export default function Admin() {
       <Window title={`Usuários (${o.users.length})`} icon="👥">
         <div style={{ overflowX: "auto" }}>
           <table>
-            <thead><tr><th>E-mail</th><th>Cadastro</th><th>Último login</th><th>Sorteios</th></tr></thead>
+            <thead><tr><th>Nome</th><th>E-mail</th><th>Cadastro</th><th>Último login</th><th>Sorteios</th></tr></thead>
             <tbody>{o.users.map((u) => (
-              <tr key={u.id}><td>{u.email}</td><td>{fmt(u.created_at)}</td><td>{fmt(u.last_sign_in_at)}</td><td>{u.draws}</td></tr>
+              <tr key={u.id}><td>{u.name ?? "-"}</td><td>{u.email}</td><td>{fmt(u.created_at)}</td><td>{fmt(u.last_sign_in_at)}</td><td>{u.draws}</td></tr>
             ))}</tbody>
           </table>
         </div>
@@ -55,7 +55,7 @@ export default function Admin() {
               <Link href={`/s/${d.share_code}`}>link público</Link>
               <button className="btn danger" onClick={() => del(d.id)}>🗑</button>
             </div>
-            <small>Dono: {d.owner_email} · criado em {fmt(d.created_at)}</small>
+            <small>Dono: {d.owner_name ? `${d.owner_name} (${d.owner_email})` : d.owner_email} · criado em {fmt(d.created_at)}</small>
             <table style={{ marginTop: 6 }}>
               <thead><tr><th>Participante</th><th>Tirou</th></tr></thead>
               <tbody>{d.participants.map((p) => (
