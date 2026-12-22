@@ -82,3 +82,15 @@ td { border: 1px solid #d4d0c8; padding: 4px 8px; }
 .tray { background: linear-gradient(#0f9bea, #0b73d6); padding: 0 12px; height: 100%; display: flex; align-items: center; color: #fff; font-size: 13px; border-left: 2px solid #0a3aa0; }
 
 @media (max-width: 600px) { .rainbow-text { font-size: 24px; } .result { font-size: 28px; } .task { display: none; } }
+
+/* Feedback */
+.btn.loading { cursor: progress; }
+.progress { height: 18px; border: 2px inset #888; background: #fff; overflow: hidden; position: relative; }
+.progress-bar { position: absolute; top: 1px; bottom: 1px; width: 90px; left: -90px; animation: prog 1.4s linear infinite;
+  background: repeating-linear-gradient(90deg, #3ec23e 0 10px, transparent 10px 13px); }
+@keyframes prog { to { left: 100%; } }
+.toasts { position: fixed; right: 12px; bottom: 54px; z-index: 100; display: flex; flex-direction: column; gap: 8px; max-width: 320px; }
+.toast { background: #ffffe1; border: 1px solid #000; border-radius: 6px; padding: 8px 12px; box-shadow: 3px 3px 0 rgba(0,0,0,.4);
+  animation: pop .25s ease-out; }
+.toast.err { background: #ffd9d2; }
+@keyframes pop { from { transform: translateY(20px) scale(.9); opacity: 0; } to { transform: none; opacity: 1; } }

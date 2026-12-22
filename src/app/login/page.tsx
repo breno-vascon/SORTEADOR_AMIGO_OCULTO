@@ -1,7 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
-import { Banner, Window } from "@/components/Xp";
+import { Banner, Btn, Window, toast } from "@/components/Xp";
 import { supabase } from "@/lib/client";
 
 export default function Login() {
@@ -24,15 +24,19 @@ export default function Login() {
         if (password !== confirm) throw new Error("As senhas não conferem");
         const { data, error } = await supabase.auth.signUp({ email, password, options: { data: { name: name.trim() } } });
         if (error) throw error;
-        if (!data.session) { setMsg("Cadastro feito! Confirme o e-mail que enviamos e depois entre."); setMode("in"); return; }
+        if (!data.session) { setMsg("Cadastro feito! Confirme o e-mail que enviamos e depois entre."); setMode("in"); setBusy(false); return; }
+        toast("Conta criada! Entrando...");
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
+        toast("Login feito! Redirecionando...");
       }
       router.push("/dashboard");
     } catch (err: any) {
       setError(err.message || "Erro");
-    } finally { setBusy(false); }
+      toast(err.message || "Erro", "err");
+      setBusy(false);
+    }
   }
 
   return (
@@ -60,8 +64,8 @@ export default function Login() {
             {error && <div className="err">⚠ {error}</div>}
             {msg && <div className="ok">{msg}</div>}
             <div className="row" style={{ marginTop: 12 }}>
-              <button className="btn go" disabled={busy}>{mode === "in" ? "OK" : "Cadastrar"}</button>
-              <button type="button" className="btn" onClick={() => { setMode(mode === "in" ? "up" : "in"); setError(""); }}>
+              <Btn className="btn go" busy={busy} busyText={mode === "in" ? "Entrando..." : "Cadastrando..."}>{mode === "in" ? "OK" : "Cadastrar"}</Btn>
+              <button type="button" className="btn" disabled={busy} onClick={() => { setMode(mode === "in" ? "up" : "in"); setError(""); }}>
                 {mode === "in" ? "Criar conta" : "Já tenho conta"}
               </button>
             </div>

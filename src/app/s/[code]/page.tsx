@@ -1,6 +1,6 @@
 "use client";
 import { FormEvent, useEffect, useState } from "react";
-import { Banner, Window } from "@/components/Xp";
+import { Banner, Btn, Loading, Window } from "@/components/Xp";
 
 type Info = { name: string; description: string | null; participants: { id: string; name: string; drawn: boolean }[] };
 
@@ -35,7 +35,7 @@ export default function Public({ params }: { params: { code: string } }) {
   }
 
   if (error && !info) return <><Banner text="Ops!" /><div className="err">⚠ {error}</div></>;
-  if (!info) return <Banner text="Carregando..." />;
+  if (!info) return <Loading text="Abrindo sorteio..." />;
 
   if (result) {
     return (
@@ -68,7 +68,7 @@ export default function Public({ params }: { params: { code: string } }) {
           <input required inputMode="numeric" pattern="\d{4}" maxLength={4} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))} placeholder="1234" />
           {error && <div className="err">⚠ {error}</div>}
           <p className="center">
-            <button className="btn go" disabled={busy || !who}>{me?.drawn ? "👁 Rever meu amigo" : "🎁 SORTEAR!"}</button>
+            <Btn className="btn go" busy={busy} busyText="Sorteando..." disabled={!who}>{me?.drawn ? "👁 Rever meu amigo" : "🎁 SORTEAR!"}</Btn>
           </p>
           {busy && <div className="center"><img src="/gifs/construction.gif" alt="" /></div>}
         </form>

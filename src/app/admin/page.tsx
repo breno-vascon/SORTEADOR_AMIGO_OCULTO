@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Banner, Window } from "@/components/Xp";
+import { Banner, Btn, Loading, Window, toast, useRun } from "@/components/Xp";
 import { api } from "@/lib/client";
 import { useMe } from "@/lib/useMe";
 
@@ -17,20 +17,23 @@ export default function Admin() {
   const me = useMe();
   const [o, setO] = useState<Overview | null>(null);
   const [error, setError] = useState("");
+  const { busy, run } = useRun();
 
   useEffect(() => {
     if (me) api<Overview>("/api/admin/overview").then(setO).catch((e) => setError(e.message));
   }, [me]);
 
-  async function del(id: string) {
+  function del(id: string) {
     if (!confirm("Excluir este sorteio?")) return;
-    try { await api(`/api/draws/${id}`, { method: "DELETE" }); setO(await api<Overview>("/api/admin/overview")); }
-    catch (e: any) { setError(e.message); }
+    run("del" + id, async () => {
+      try { await api(`/api/draws/${id}`, { method: "DELETE" }); setO(await api<Overview>("/api/admin/overview")); toast("Sorteio excluído"); }
+      catch (e: any) { setError(e.message); toast(e.message, "err"); }
+    });
   }
 
-  if (!me) return <Banner text="Carregando..." />;
+  if (!me) return <Loading text="Verificando acesso..." />;
   if (error && !o) return <><Banner text="Acesso negado" /><div className="err">⚠ {error}</div><Link href="/dashboard">Voltar</Link></>;
-  if (!o) return <Banner text="Carregando..." />;
+  if (!o) return <Loading text="Carregando painel..." />;
 
   return (
     <>
@@ -53,7 +56,7 @@ export default function Admin() {
             <div className="row">
               <b style={{ flex: 1 }}>{d.name}</b>
               <Link href={`/s/${d.share_code}`}>link público</Link>
-              <button className="btn danger" onClick={() => del(d.id)}>🗑</button>
+              <Btn className="btn danger" busy={busy === "del" + d.id} busyText="" onClick={() => del(d.id)}>🗑</Btn>
             </div>
             <small>Dono: {d.owner_name ? `${d.owner_name} (${d.owner_email})` : d.owner_email} · criado em {fmt(d.created_at)}</small>
             <table style={{ marginTop: 6 }}>

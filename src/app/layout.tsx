@@ -1,6 +1,6 @@
 import "./globals.css";
 import type { Metadata } from "next";
-import { Marquee, Taskbar } from "@/components/Xp";
+import { Marquee, Taskbar, ToastHost } from "@/components/Xp";
 
 export const metadata: Metadata = {
   title: "Amigo Oculto 2000 - Edição Windows XP",
@@ -18,6 +18,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <img src="/gifs/new.gif" alt="" width={60} height={22} /> Melhor visto em 800x600 &nbsp;|&nbsp; Você é o visitante nº 000{"1337"}
           </p>
         </div>
+        <ToastHost />
         <Taskbar links={[{ href: "/dashboard", label: "📁 Meus sorteios" }, { href: "/login", label: "🔑 Entrar" }]} />
       </body>
     </html>
