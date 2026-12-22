@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Amigo Oculto</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #10b981;
+      --primary-hover: #059669;
+      --danger: #ef4444;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0; padding: 16px; background: var(--bg); color: var(--text);
+      display: flex; justify-content: center; min-height: 100vh;
+    }
+    .container { width: 100%; max-width: 520px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 20px; margin-bottom: 16px;
+    }
+    h1, h2 { margin-top: 0; font-size: 1.3rem; }
+    label { display: block; font-size: 0.9rem; color: var(--muted); margin-bottom: 6px; }
+    input, textarea {
+      width: 100%; padding: 12px; border-radius: 8px; border: 1px solid var(--border);
+      background: #0f172a; color: var(--text); font-size: 1rem; margin-bottom: 12px;
+    }
+    textarea { min-height: 110px; resize: vertical; }
+    button {
+      width: 100%; padding: 12px; border: none; border-radius: 8px;
+      background: var(--primary); color: #fff; font-weight: 600; font-size: 1rem;
+      cursor: pointer; transition: 0.2s;
+    }
+    button:hover { background: var(--primary-hover); }
+    button.secondary { background: #334155; margin-top: 8px; }
+    button.danger { background: var(--danger); width: auto; padding: 6px 10px; font-size: 0.85rem; }
+    .item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 0; border-bottom: 1px solid var(--border); gap: 8px;
+    }
+    .item:last-child { border-bottom: none; }
+    .badge {
+      font-size: 0.75rem; padding: 3px 8px; border-radius: 99px;
+      background: #334155; color: var(--muted);
+    }
+    .badge.ok { background: #064e3b; color: #6ee7b7; }
+    .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .actions a, .actions button {
+      width: auto; padding: 6px 10px; font-size: 0.85rem; text-decoration: none;
+      border-radius: 6px; color: #fff; background: #2563eb; border: none; cursor: pointer;
+    }
+    .actions a.wpp { background: #16a34a; }
+    .hidden { display: none; }
+    .reveal-box { text-align: center; padding: 24px 10px; }
+    .reveal-name {
+      font-size: 2rem; font-weight: 800; color: var(--primary);
+      margin: 16px 0; padding: 16px; background: #0f172a; border-radius: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- TELA 1: REVELAÇÃO INDIVIDUAL (?id=...) -->
+    <div id="view-reveal" class="card hidden">
+      <div class="reveal-box">
+        <h1>🎁 Amigo Oculto</h1>
+        <p id="reveal-greeting" style="color: var(--muted);"></p>
+        <div id="reveal-secret" class="reveal-name hidden"></div>
+        <button id="btn-reveal" onclick="revelarNome()">Toque para revelar</button>
+      </div>
+    </div>
+
+    <!-- TELA 2: GERENCIADOR -->
+    <div id="view-admin">
+      <div class="card">
+        <h1>🎁 Novo Sorteio</h1>
+        <label for="titulo">Nome do grupo / evento</label>
+        <input id="titulo" type="text" placeholder="Ex: Natal da Família 2026" />
+
+        <label for="nomes">Participantes (um por linha)</label>
+        <textarea id="nomes" placeholder="Breno&#10;Iasmim&#10;Carla&#10;João"></textarea>
+
+        <button onclick="criarSorteio()">Sortear e Salvar</button>
+      </div>
+
+      <div id="card-detalhes" class="card hidden">
+        <h2 id="detalhe-titulo">Links do Sorteio</h2>
+        <div id="lista-pares"></div>
+        <button class="secondary" onclick="fecharDetalhes()">Fechar</button>
+      </div>
+
+      <div class="card">
+        <h2>📋 Histórico de Sorteios</h2>
+        <div id="lista-historico" style="color: var(--muted);">Carregando...</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://rldpkeztffkllpowqoaj.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_W36580tbFy-ysv-c1aLzjg_J_yBStnm';
+
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    let parAtual = null;
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      const params = new URLSearchParams(window.location.search);
+      const idPar = params.get('id');
+
+      if (idPar) {
+        document.getElementById('view-admin').classList.add('hidden');
+        document.getElementById('view-reveal').classList.remove('hidden');
+        await carregarRevelacao(idPar);
+      } else {
+        await carregarHistorico();
+      }
+    });
+
+    async function carregarRevelacao(id) {
+      const { data, error } = await db
+        .from('pares')
+        .select('id, participante, tirou, sorteios(titulo)')
+        .eq('id', id)
+        .single();
+
+      if (error || !data) {
+        document.getElementById('reveal-greeting').innerText = 'Link inválido ou sorteio removido.';
+        document.getElementById('btn-reveal').classList.add('hidden');
+        return;
+      }
+
+      parAtual = data;
+      document.getElementById('reveal-greeting').innerText =
+        `Olá, ${data.participante}! Você está no sorteio "${data.sorteios.titulo}".`;
+    }
+
+    async function revelarNome() {
+      if (!parAtual) return;
+      const box = document.getElementById('reveal-secret');
+      box.innerText = parAtual.tirou;
+      box.classList.remove('hidden');
+      document.getElementById('btn-reveal').classList.add('hidden');
+
+      await db.from('pares').update({ visualizado: true }).eq('id', parAtual.id);
+    }
+
+    function gerarPares(nomes) {
+      let sorteados = [...nomes];
+      let valido = false;
+
+      while (!valido) {
+        for (let i = sorteados.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [sorteados[i], sorteados[j]] = [sorteados[j], sorteados[i]];
+        }
+        valido = nomes.every((nome, i) => nome !== sorteados[i]);
+      }
+
+      return nomes.map((nome, i) => ({ participante: nome, tirou: sorteados[i] }));
+    }
+
+    async function criarSorteio() {
+      const titulo = document.getElementById('titulo').value.trim();
+      const rawNomes = document.getElementById('nomes').value;
+      const nomes = rawNomes.split('\n').map(n => n.trim()).filter(Boolean);
+
+      if (!titulo) return alert('Dê um nome para o sorteio.');
+      if (nomes.length < 3) return alert('Adicione pelo menos 3 participantes.');
+      if (new Set(nomes).size !== nomes.length) return alert('Há nomes repetidos na lista.');
+
+      const { data: sorteio, error: errS } = await db
+        .from('sorteios')
+        .insert([{ titulo }])
+        .select()
+        .single();
+
+      if (errS) return alert('Erro ao criar sorteio: ' + errS.message);
+
+      const pares = gerarPares(nomes).map(p => ({
+        sorteio_id: sorteio.id,
+        participante: p.participante,
+        tirou: p.tirou
+      }));
+
+      const { error: errP } = await db.from('pares').insert(pares);
+      if (errP) return alert('Erro ao salvar pares: ' + errP.message);
+
+      document.getElementById('titulo').value = '';
+      document.getElementById('nomes').value = '';
+      await carregarHistorico();
+      await abrirDetalhes(sorteio.id, sorteio.titulo);
+    }
+
+    async function carregarHistorico() {
+      const { data, error } = await db
+        .from('sorteios')
+        .select('*')
+        .order('criado_em', { ascending: false });
+
+      const container = document.getElementById('lista-historico');
+      if (error) {
+        container.innerText = 'Erro ao carregar: ' + error.message;
+        return;
+      }
+      if (!data.length) {
+        container.innerText = 'Nenhum sorteio salvo ainda.';
+        return;
+      }
+
+      container.innerHTML = data.map(s => `
+        <div class="item">
+          <div>
+            <strong>${s.titulo}</strong><br/>
+            <small style="color: var(--muted);">${new Date(s.criado_em).toLocaleDateString('pt-BR')}</small>
+          </div>
+          <div class="actions">
+            <button onclick="abrirDetalhes('${s.id}', '${s.titulo.replace(/'/g, "\\'")}')">Links</button>
+            <button class="danger" onclick="excluirSorteio('${s.id}')">Excluir</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function abrirDetalhes(sorteioId, titulo) {
+      const { data, error } = await db
+        .from('pares')
+        .select('id, participante, visualizado')
+        .eq('sorteio_id', sorteioId)
+        .order('participante');
+
+      if (error) return alert('Erro ao carregar links.');
+
+      document.getElementById('detalhe-titulo').innerText = `Links: ${titulo}`;
+      const baseUrl = window.location.href.split('?')[0];
+
+      document.getElementById('lista-pares').innerHTML = data.map(p => {
+        const link = `${baseUrl}?id=${p.id}`;
+        const msg = encodeURIComponent(`Olá ${p.participante}! Abra o link para descobrir quem você tirou no Amigo Oculto "${titulo}": ${link}`);
+        return `
+          <div class="item">
+            <div>
+              <strong>${p.participante}</strong><br/>
+              <span class="badge ${p.visualizado ? 'ok' : ''}">
+                ${p.visualizado ? 'Já viu' : 'Pendente'}
+              </span>
+            </div>
+            <div class="actions">
+              <button onclick="copiarLink('${link}')">Copiar</button>
+              <a class="wpp" href="https://wa.me/?text=${msg}" target="_blank">WhatsApp</a>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('card-detalhes').classList.remove('hidden');
+    }
+
+    function fecharDetalhes() {
+      document.getElementById('card-detalhes').classList.add('hidden');
+    }
+
+    function copiarLink(link) {
+      navigator.clipboard.writeText(link);
+      alert('Link copiado!');
+    }
+
+    async function excluirSorteio(id) {
+      if (!confirm('Tem certeza que deseja excluir este sorteio?')) return;
+      await db.from('sorteios').delete().eq('id', id);
+      fecharDetalhes();
+      await carregarHistorico();
+    }
+  </script>
+</body>
+</html>
