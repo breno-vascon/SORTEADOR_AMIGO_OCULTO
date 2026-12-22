@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: amigo-oculto-xp
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    envVars:
+      - key: NEXT_PUBLIC_SUPABASE_URL
+        value: https://rldpkeztffkllpowqoaj.supabase.co
+      - key: NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+        value: sb_publishable_W36580tbFy-ysv-c1aLzjg_J_yBStnm
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: NODE_VERSION
+        value: 20
